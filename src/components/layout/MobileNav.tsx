@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useUnreadChat } from "@/components/chat/ChatProvider";
 import { Brand } from "@/components/layout/Brand";
 import { NavList } from "@/components/layout/NavList";
 
@@ -11,6 +12,7 @@ const DESKTOP_QUERY = "(min-width: 47.5rem)";
 export function MobileNav() {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const { unread } = useUnreadChat();
   const close = () => ref.current?.close();
 
   function show() {
@@ -33,10 +35,16 @@ export function MobileNav() {
         onClick={show}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Open menu"
-        className="grid size-10 place-items-center rounded-control border border-field bg-paper text-lg"
+        aria-label={unread ? `Open menu, ${unread} unread chat messages` : "Open menu"}
+        className="relative grid size-10 place-items-center rounded-control border border-field bg-paper text-lg"
       >
         <span aria-hidden="true">☰</span>
+        {unread > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-paper bg-green"
+          />
+        )}
       </button>
       <dialog
         ref={ref}

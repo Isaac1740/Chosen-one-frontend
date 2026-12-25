@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/ComingSoon";
+import { ChatRoom } from "@/components/chat/ChatRoom";
 
 export const metadata: Metadata = { title: "Chat" };
 
 export default function ChatPage() {
-  return <ComingSoon title="Chat" />;
+  return <ChatRoom />;
 }

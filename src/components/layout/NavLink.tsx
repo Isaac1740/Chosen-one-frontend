@@ -11,7 +11,7 @@ export interface NavLinkProps {
   href: string;
   label: string;
   icon: string;
-  /** Unread count for Phase 8; hidden when absent or 0. */
+  /** Unread count; hidden when absent or 0. */
   badge?: number;
   onNavigate?: () => void;
 }
@@ -36,7 +36,12 @@ export function NavLink({ href, label, icon, badge, onNavigate }: NavLinkProps) 
         {icon}
       </span>
       {label}
-      {!!badge && <span className="ml-auto text-xs text-muted">{badge}</span>}
+      {!!badge && (
+        <span className="ml-auto rounded-full bg-green px-2 py-0.5 text-xs font-bold text-white">
+          {badge > 99 ? "99+" : badge}
+          <span className="sr-only"> unread</span>
+        </span>
+      )}
     </Link>
   );
 }

@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { ChatProvider } from "@/components/chat/ChatProvider";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -37,7 +38,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   }
 
   return (
-    <>
+    <ChatProvider key={user.id} userId={user.id}>
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-control focus:bg-paper focus:px-3 focus:py-2"
@@ -55,6 +56,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
       </div>
-    </>
+    </ChatProvider>
   );
 }

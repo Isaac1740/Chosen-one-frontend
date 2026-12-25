@@ -31,7 +31,9 @@ Run it from the backend repository:
 uvicorn app.main:app --port 8000 --ws-max-size 32768
 ```
 
-`--ws-max-size 32768` caps incoming WebSocket frames. Chat (Phase 8) relies on it.
+`--ws-max-size 32768` caps incoming WebSocket frames; chat relies on it. The chat socket is
+`ws(s)://<API host>/api/v1/chat/ws`, derived from `NEXT_PUBLIC_API_BASE_URL`, and the backend
+checks its `Origin` against `CORS_ALLOWED_ORIGINS`.
 
 ### What the backend owner must configure
 
@@ -76,20 +78,21 @@ change.
 ```
 src/app/(public)       login, accept-invitation/[token]
 src/app/(app)          signed-in shell: dashboard, tasks/[id], submitted, employees,
-                       payments and chat (stubs)
+                       payments, chat
 src/components/tasks   dashboards, task table, form, detail and history
+src/components/billing Payment Details: month view, records and clients
+src/components/chat    chat room, history hook, unread badge provider
 src/components/users   employees page and invitations
 src/components/ui      buttons, fields, modal, confirm dialog, table, toast, states
 src/components/layout  Sidebar, TopBar, MobileNav, NavLink, NavList, UserMenu
 src/lib/api.ts         the fetch wrapper and typed endpoint helpers
 src/lib/auth.tsx       current-user context (useAuth, useCurrentUser)
+src/lib/ws.ts          the chat WebSocket: reconnect, close codes, message shape
+src/lib/money.ts       rupee formatting and validation on decimal strings
 src/app/globals.css    design tokens
 ```
 
 Role checks in the UI are a convenience only; the backend enforces permissions.
-
-Creating clients has no screen yet (it arrives with Payments in Phase 8). Until then the task form
-only offers clients that already exist in the database; create them with `POST /api/v1/clients`.
 
 Dates and times are shown in `en-IN` and `Asia/Kolkata` (`src/lib/format.ts`). Change that file if
 the backend's `BUSINESS_TIMEZONE` changes.

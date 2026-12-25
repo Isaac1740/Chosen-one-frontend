@@ -107,7 +107,7 @@ let refreshInFlight: Promise<boolean> | null = null;
  * Concurrent 401s share one refresh call. Resolves false when the session is over; any other
  * failure (network, 5xx, CSRF rejection) is thrown so it is not mistaken for a logout.
  */
-function refreshSession(): Promise<boolean> {
+export function refreshSession(): Promise<boolean> {
   refreshInFlight ??= (async () => {
     const response = await send("/api/v1/auth/refresh", { method: "POST" });
     if (response.ok) return true;
@@ -246,4 +246,42 @@ export const submitted = {
 export const clients = {
   list: (activeOnly = false) =>
     apiFetch<Client[]>(`/api/v1/clients${query({ active_only: activeOnly })}`),
+  create: (body: Schemas["ClientCreate"]) =>
+    apiFetch<Client>("/api/v1/clients", { method: "POST", body }),
+  update: (clientId: string, body: Schemas["ClientUpdate"]) =>
+    apiFetch<Client>(`/api/v1/clients/${id(clientId)}`, { method: "PATCH", body }),
+};
+
+// Money is sent and received as decimal strings, never as JS numbers (API-003).
+export type BillingRecord = Schemas["BillingOut"];
+export type BillingRow = Schemas["BillingMonthRow"];
+export interface BillingCreate {
+  client_id: string;
+  /** YYYY-MM-01 */
+  billing_month: string;
+  expected_amount: string;
+  received_amount?: string;
+  notes?: string | null;
+}
+export type BillingUpdate = Partial<
+  Pick<BillingCreate, "expected_amount" | "received_amount" | "notes">
+>;
+
+export const billing = {
+  month: (month: string) => apiFetch<BillingRow[]>(`/api/v1/billing${query({ month })}`),
+  create: (body: BillingCreate) =>
+    apiFetch<BillingRecord>("/api/v1/billing", { method: "POST", body }),
+  update: (billingId: string, body: BillingUpdate) =>
+    apiFetch<BillingRecord>(`/api/v1/billing/${id(billingId)}`, { method: "PATCH", body }),
+};
+
+/** A history item as REST sends it; `lib/ws.ts` converts it to the app's ChatMessage. */
+export type RestChatMessage = Schemas["ChatMessageOut"];
+
+export const chat = {
+  /** Newest first. Pass `next_cursor` back for the next older page. */
+  messages: (cursor?: string, limit?: number) =>
+    apiFetch<Schemas["ChatHistoryPage"]>(`/api/v1/chat/messages${query({ cursor, limit })}`),
+  unreadCount: () => apiFetch<number>("/api/v1/chat/unread-count"),
+  markRead: () => apiFetch<number>("/api/v1/chat/read", { method: "POST" }),
 };

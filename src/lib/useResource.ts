@@ -29,6 +29,12 @@ export function useResource<T>(load: () => Promise<T>) {
   }, [load, version]);
 
   const reload = useCallback(() => setVersion((value) => value + 1), []);
+  /** Applies a server response to the loaded data without another request. */
+  const mutate = useCallback((change: (data: T) => T) => {
+    setResult((current) =>
+      current.data === undefined ? current : { ...current, data: change(current.data) },
+    );
+  }, []);
   const loading = result.load !== load;
   return {
     /** While `loading` is true this still holds the previous result, if any. */
@@ -36,5 +42,6 @@ export function useResource<T>(load: () => Promise<T>) {
     error: loading ? undefined : result.error,
     loading,
     reload,
+    mutate,
   };
 }

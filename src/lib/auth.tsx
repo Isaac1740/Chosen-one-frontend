@@ -17,6 +17,7 @@ import {
 } from "react";
 import { ApiError, auth, setUnauthorizedHandler, type User } from "@/lib/api";
 import { toApiError } from "@/lib/errors";
+import { chatSocket } from "@/lib/ws";
 
 /** Why there is no user, so the login page can explain it (UI-023). */
 export type SignedOutReason = "signed-out" | "session-ended" | "sign-in-required";
@@ -67,8 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [signedOutReason, setSignedOutReason] = useState<SignedOutReason>("sign-in-required");
   // Bumped by login, logout and session loss so a slower current-user check cannot undo them.
   const generation = useRef(0);
+  // False when signed out or signing out, so a late 401 cannot turn a logout into "session ended".
+  const active = useRef(false);
 
   const signedIn = useCallback((next: User) => {
+    active.current = true;
     setMarker(true);
     setUser(next);
     setError(null);
@@ -76,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signedOut = useCallback((reason: SignedOutReason) => {
     generation.current += 1;
+    active.current = false;
+    chatSocket.close();
     setMarker(false);
     setSignedOutReason(reason);
     setUser(null);
@@ -100,8 +106,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signedIn, signedOut]);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => signedOut("session-ended"));
-    return () => setUnauthorizedHandler(null);
+    const sessionLost = () => {
+      if (active.current) signedOut("session-ended");
+    };
+    setUnauthorizedHandler(sessionLost);
+    // Close code 4403: the account was deactivated (UI-023).
+    chatSocket.onRevoked = () => signedOut("session-ended");
+    return () => {
+      setUnauthorizedHandler(null);
+      chatSocket.onRevoked = null;
+    };
   }, [signedOut]);
 
   useEffect(() => {
@@ -122,14 +136,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    const wasActive = active.current;
+    active.current = false;
     try {
       await auth.logout();
     } catch (cause) {
       // The cookies are HTTP-only, so only the backend can clear them. If it did not answer,
       // the user is still signed in and must be told. A 401 means the session is already over.
-      if (!(cause instanceof ApiError && cause.status === 401)) throw cause;
+      if (!(cause instanceof ApiError && cause.status === 401)) {
+        active.current = wasActive;
+        throw cause;
+      }
     }
-    // Phase 8: close the chat WebSocket here.
+    chatSocket.close();
     signedOut("signed-out");
     router.replace("/login");
   }, [router, signedOut]);
