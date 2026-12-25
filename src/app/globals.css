@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens taken from the prototype (docs/index.html, UI-006). Phases 7-8 use these
+ * utilities (bg-green, text-muted, rounded-card, ...) instead of raw hex values.
+ * Some text colours are darker than the prototype's to reach WCAG AA contrast.
+ */
+@theme {
+  --color-ink: #20231f;
+  --color-body: #555b53;
+  --color-muted: #666c63; /* prototype #777d74 */
+  --color-line: #e8eae5;
+  --color-field: #d9ddd5;
+  --color-paper: #ffffff;
+  --color-canvas: #f6f7f4;
+  --color-surface: #fbfcfa;
+  --color-hover: #f0f3ef;
+  --color-green: #2f704d;
+  --color-green-dark: #23583b;
+  --color-green-pale: #eaf3ec;
+  --color-orange: #96531f; /* prototype #a65d25 */
+  --color-orange-pale: #fbf0e5;
+  --color-red: #b0433a; /* prototype #b6473d */
+  --color-red-pale: #faecea;
+  --color-violet: #6a5299;
+  --color-violet-pale: #f1edfa;
+  --color-blue: #3e668d;
+  --color-blue-pale: #eaf2fa;
+  --color-teal: #256b66; /* "done": not in the prototype */
+  --color-teal-pale: #e5f3f2;
+  --color-neutral: #60655d;
+  --color-neutral-pale: #f3f3f1;
+
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* The prototype uses 9-13px; these are one step up for legibility. */
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--letter-spacing: 0.12em;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-title: clamp(1.5625rem, 3vw, 2rem);
+  --text-title--letter-spacing: -0.035em;
+
+  --radius-control: 9px;
+  --radius-card: 14px;
+  --radius-modal: 16px;
+
+  --shadow-button: 0 2px 4px #2f704d1a;
+  --shadow-toast: 0 8px 24px #17201716;
+  --shadow-modal: 0 20px 70px #15201730;
+
+  --spacing-sidebar: 238px;
+  --spacing-sidebar-narrow: 205px;
+  --spacing-content: 1190px;
+
+  /* Below `nav` the sidebar becomes a menu; below `wide` it narrows. */
+  --breakpoint-nav: 47.5rem;
+  --breakpoint-wide: 65.625rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    min-width: 320px;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    text-rendering: optimizeLegibility;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* UI-030: one visible keyboard focus style everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
