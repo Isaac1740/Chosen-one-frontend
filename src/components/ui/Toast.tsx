@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { cx } from "@/lib/cx";
 
 export interface ToastProps {
@@ -31,4 +32,31 @@ export function Toast({ message, tone = "success", onDismiss }: ToastProps) {
       )}
     </div>
   );
+}
+
+export interface ToastState {
+  message: string;
+  tone: "success" | "error";
+}
+
+/** Success messages dismiss themselves; errors stay until closed. */
+export function useToast() {
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  useEffect(() => {
+    if (toast?.tone !== "success") return;
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const success = useCallback((message: string) => setToast({ message, tone: "success" }), []);
+  const failure = useCallback((message: string) => setToast({ message, tone: "error" }), []);
+
+  return {
+    success,
+    failure,
+    node: (
+      <Toast message={toast?.message ?? null} tone={toast?.tone} onDismiss={() => setToast(null)} />
+    ),
+  };
 }

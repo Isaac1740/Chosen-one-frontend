@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from "react";
 import { ApiError, auth, setUnauthorizedHandler, type User } from "@/lib/api";
+import { toApiError } from "@/lib/errors";
 
 /** Why there is no user, so the login page can explain it (UI-023). */
 export type SignedOutReason = "signed-out" | "session-ended" | "sign-in-required";
@@ -56,12 +57,6 @@ function hasMarker(): boolean {
   } catch {
     return false;
   }
-}
-
-function toApiError(cause: unknown): ApiError {
-  return cause instanceof ApiError
-    ? cause
-    : new ApiError(0, "client_error", "Something went wrong. Please try again.");
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

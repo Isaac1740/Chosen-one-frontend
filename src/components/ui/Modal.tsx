@@ -1,35 +1,38 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 export interface ModalProps {
-  open: boolean;
   title: string;
   description?: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-/** A native modal <dialog>: the browser traps focus, closes on Escape and restores focus. */
-export function Modal({ open, title, description, onClose, children }: ModalProps) {
+/**
+ * A native modal <dialog>, open for as long as it is mounted. The browser traps focus, closes on
+ * Escape, and returns focus to the trigger when the dialog closes.
+ */
+export function Modal({ title, description, onClose, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
+  // Layout effect so that close() runs while the dialog is still in the document.
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // The close event is asynchronous: ignore one that arrives after a re-open (Strict Mode).
+      onClose={() => !ref.current?.open && onClose()}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      className="m-auto max-h-[90vh] w-[min(520px,calc(100vw-2rem))] overflow-auto rounded-modal border border-line bg-paper p-0 text-ink shadow-modal backdrop:bg-ink/45"
+      className="m-auto max-h-[90vh] w-[min(520px,calc(100vw-2rem))] overflow-auto rounded-modal border border-line bg-paper p-0 text-left text-ink shadow-modal backdrop:bg-ink/45"
     >
       <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div>

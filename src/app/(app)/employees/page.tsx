@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { AdminOnly } from "@/components/AdminOnly";
-import { ComingSoon } from "@/components/ComingSoon";
+import { Employees } from "@/components/users/Employees";
 
 export const metadata: Metadata = { title: "Employees" };
 
 export default function EmployeesPage() {
   return (
     <AdminOnly>
-      <ComingSoon title="Employees" />
+      <Employees />
     </AdminOnly>
   );
 }

@@ -16,7 +16,9 @@ export function TopBar() {
       <MobileNav />
       <p className="hidden text-xs text-muted nav:block">
         Workspace <span aria-hidden="true">/</span>{" "}
-        <strong className="font-semibold text-ink">{current?.label}</strong>
+        <strong className="font-semibold text-ink">
+          {current?.label ?? (pathname.startsWith("/tasks/") ? "Task" : "")}
+        </strong>
       </p>
       <UserMenu />
     </header>

@@ -132,7 +132,6 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
   return (await response.json()) as T;
 }
 
-/** Auth endpoints only. Phase 7 adds tasks and users; Phase 8 adds billing and chat. */
 export const auth = {
   login: (email: string, password: string) =>
     apiFetch<User>("/api/v1/auth/login", {
@@ -150,4 +149,101 @@ export const auth = {
       body: { token, password } satisfies Schemas["AcceptInvitationRequest"],
       skipAuthRefresh: true,
     }),
+};
+
+// The schema types these as plain strings; the backend constrains them (ROLE-001, FR-300).
+export type TaskStatus = Schemas["StatusChange"]["status"];
+export type OpenStatus = Exclude<TaskStatus, "submitted">;
+export type Task = Omit<Schemas["TaskOut"], "status"> & { status: TaskStatus };
+export type TaskCreate = Schemas["TaskCreate"];
+export type TaskUpdate = Schemas["TaskUpdate"];
+export type ManagedUser = Omit<Schemas["AdminUserOut"], "role"> & { role: Role };
+export type Invitation = Omit<Schemas["InvitationOut"], "user"> & { user: ManagedUser };
+export type Client = Schemas["ClientOut"];
+export type HistoryEvent = Schemas["HistoryOut"];
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+export interface AdminTaskFilters {
+  date?: string;
+  status?: OpenStatus;
+  employee_id?: string;
+  client_id?: string;
+  search?: string;
+  deleted?: boolean;
+}
+
+export interface SubmittedParams {
+  page?: number;
+  page_size?: number;
+  /** Ignored by the backend for employees. */
+  employee_id?: string;
+  client_id?: string;
+}
+
+/** Builds a query string, leaving out empty and false values. */
+export function query(params: object): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "" && value !== false) search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+const id = encodeURIComponent;
+
+export const users = {
+  list: () => apiFetch<ManagedUser[]>("/api/v1/users"),
+  invite: (name: string, email: string) =>
+    apiFetch<Invitation>("/api/v1/users/invite", { method: "POST", body: { name, email } }),
+  resendInvitation: (userId: string) =>
+    apiFetch<Invitation>(`/api/v1/users/${id(userId)}/resend-invitation`, { method: "POST" }),
+  revokeInvitation: (userId: string) =>
+    apiFetch<void>(`/api/v1/users/${id(userId)}/invitation`, { method: "DELETE" }),
+  deactivate: (userId: string) =>
+    apiFetch<ManagedUser>(`/api/v1/users/${id(userId)}/deactivate`, { method: "POST" }),
+  reactivate: (userId: string) =>
+    apiFetch<ManagedUser>(`/api/v1/users/${id(userId)}/reactivate`, { method: "POST" }),
+};
+
+export const tasks = {
+  create: (body: TaskCreate) => apiFetch<Task>("/api/v1/tasks", { method: "POST", body }),
+  /** Non-status fields; send only what changed. */
+  update: (taskId: string, body: TaskUpdate) =>
+    apiFetch<Task>(`/api/v1/tasks/${id(taskId)}`, { method: "PATCH", body }),
+  softDelete: (taskId: string) =>
+    apiFetch<void>(`/api/v1/tasks/${id(taskId)}`, { method: "DELETE" }),
+  restore: (taskId: string) =>
+    apiFetch<Task>(`/api/v1/tasks/${id(taskId)}/restore`, { method: "POST" }),
+  changeStatus: (taskId: string, status: TaskStatus) =>
+    apiFetch<Task>(`/api/v1/tasks/${id(taskId)}/status`, { method: "POST", body: { status } }),
+  get: (taskId: string) => apiFetch<Task>(`/api/v1/tasks/${id(taskId)}`),
+  /** Newest first. */
+  getHistory: (taskId: string, page = 1, pageSize = 100) =>
+    apiFetch<Page<HistoryEvent>>(
+      `/api/v1/tasks/${id(taskId)}/history${query({ page, page_size: pageSize })}`,
+    ),
+};
+
+export const dashboard = {
+  adminTasks: (filters: AdminTaskFilters = {}) =>
+    apiFetch<Task[]>(`/api/v1/dashboard/tasks${query(filters)}`),
+  /** Without a date: due today plus overdue unfinished. With one: that exact date only. */
+  myTasks: (date?: string) => apiFetch<Task[]>(`/api/v1/dashboard/my-tasks${query({ date })}`),
+};
+
+export const submitted = {
+  list: (params: SubmittedParams = {}) =>
+    apiFetch<Page<Task>>(`/api/v1/submitted-tasks${query(params)}`),
+};
+
+export const clients = {
+  list: (activeOnly = false) =>
+    apiFetch<Client[]>(`/api/v1/clients${query({ active_only: activeOnly })}`),
 };

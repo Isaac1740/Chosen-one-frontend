@@ -74,13 +74,22 @@ change.
 ## Layout
 
 ```
-src/app/(public)     login, accept-invitation/[token]
-src/app/(app)        signed-in shell: dashboard, employees, payments, submitted, chat
-src/components/ui    Button, Input, FormField, Modal, Toast, Table, StatusPill, states
+src/app/(public)       login, accept-invitation/[token]
+src/app/(app)          signed-in shell: dashboard, tasks/[id], submitted, employees,
+                       payments and chat (stubs)
+src/components/tasks   dashboards, task table, form, detail and history
+src/components/users   employees page and invitations
+src/components/ui      buttons, fields, modal, confirm dialog, table, toast, states
 src/components/layout  Sidebar, TopBar, MobileNav, NavLink, NavList, UserMenu
-src/lib/api.ts       the fetch wrapper: cookies, CSRF header, errors, refresh-once on 401
-src/lib/auth.tsx     current-user context (useAuth, useCurrentUser)
-src/app/globals.css  design tokens
+src/lib/api.ts         the fetch wrapper and typed endpoint helpers
+src/lib/auth.tsx       current-user context (useAuth, useCurrentUser)
+src/app/globals.css    design tokens
 ```
 
 Role checks in the UI are a convenience only; the backend enforces permissions.
+
+Creating clients has no screen yet (it arrives with Payments in Phase 8). Until then the task form
+only offers clients that already exist in the database; create them with `POST /api/v1/clients`.
+
+Dates and times are shown in `en-IN` and `Asia/Kolkata` (`src/lib/format.ts`). Change that file if
+the backend's `BUSINESS_TIMEZONE` changes.

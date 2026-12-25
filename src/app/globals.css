@@ -84,6 +84,12 @@
     outline-offset: 2px;
   }
 
+  /* The date field's calendar button does not make the input itself :focus-visible. */
+  input[type="date"]:focus-within {
+    outline: 2px solid var(--color-green);
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
