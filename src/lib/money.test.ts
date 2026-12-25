@@ -5,6 +5,8 @@ import { amountError, formatINR } from "@/lib/money";
 describe("money", () => {
   it("groups the Indian way without losing precision", () => {
     expect(formatINR("0.00")).toBe("₹0.00");
+    // AC-042: the pending amounts of the four examples.
+    expect(["1000.00", "600.00"].map(formatINR)).toEqual(["₹1,000.00", "₹600.00"]);
     expect(formatINR("1000.00")).toBe("₹1,000.00");
     expect(formatINR("123456.7")).toBe("₹1,23,456.70");
     expect(formatINR("9999999999.99")).toBe("₹9,99,99,99,999.99");

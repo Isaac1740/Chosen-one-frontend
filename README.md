@@ -5,7 +5,7 @@ directly with cookies; there is no Next.js proxy.
 
 ## Requirements
 
-- Node.js `>=20.9` to run the app. The test runner (Vitest 5) needs `22.12+` or `24+`.
+- Node.js `>=20.9` to run the app. The tests (Vitest 5, jsdom 27) need `22.12+` or `24+`.
 - npm (developed with 11.5.2).
 - The backend (`chosen-one-backend`) running, with PostgreSQL.
 
@@ -21,7 +21,8 @@ npm run dev          # http://localhost:3000
 | -------------------------- | ----------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_BASE_URL` | Backend origin without `/api/v1`, e.g. `http://localhost:8000`. Public. |
 
-It is read at build time, so rebuild after changing it.
+It is read at build time, so rebuild after changing it. It is also the only other origin the page's
+Content-Security-Policy allows.
 
 ## Backend
 
@@ -64,8 +65,29 @@ Both already default to `http://localhost:3000`, so plain local development need
 | `npm run lint`           | ESLint                                        |
 | `npm run format`         | Prettier (`format:check` to only check)       |
 | `npm run typecheck`      | Route types plus `tsc --noEmit`               |
-| `npm test`               | Vitest                                        |
+| `npm test`               | Vitest (unit and flow tests, no backend)      |
 | `npm run generate:types` | Regenerate API types from the running backend |
+
+## Security headers
+
+- `next.config.ts` sends `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and
+  `Referrer-Policy` (`no-referrer` on the invitation page).
+- `src/proxy.ts` sends the Content-Security-Policy (`src/lib/csp.ts`) with a fresh script nonce per
+  request. That is why all pages render on demand, so host it on a Node server (`npm run start`),
+  not as a static export. A new external script, font, image or API origin must be allowed there.
+- HTTPS and `Strict-Transport-Security` belong to your deployment.
+
+## Known issues
+
+- **ESLint is held at 9**, which is deprecated: the plugins in `eslint-config-next` do not support
+  ESLint 10 yet. Revisit when they do.
+- **"Cannot find native binding"** from `npm test` or `npm run build` after adding a package is an
+  npm bug with optional dependencies (npm/cli#4828). Delete `node_modules` and
+  `package-lock.json`, run `npm install`, and check `npm ci` before committing the new lockfile.
+- A refused chat connection does not say why, so the app checks the session over REST before each
+  attempt.
+- Dev server logs omit `/accept-invitation/*`. Production access logs are up to the host: see the
+  backend README's owner runbook.
 
 ## API types
 
@@ -89,6 +111,8 @@ src/lib/api.ts         the fetch wrapper and typed endpoint helpers
 src/lib/auth.tsx       current-user context (useAuth, useCurrentUser)
 src/lib/ws.ts          the chat WebSocket: reconnect, close codes, message shape
 src/lib/money.ts       rupee formatting and validation on decimal strings
+src/lib/csp.ts         the Content-Security-Policy (sent by src/proxy.ts)
+src/flows.test.tsx     login, invitation, date filter and billing edit flows
 src/app/globals.css    design tokens
 ```
 
