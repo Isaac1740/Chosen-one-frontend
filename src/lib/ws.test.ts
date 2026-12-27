@@ -48,9 +48,26 @@ describe("chat socket", () => {
     socket.subscribe({ message: (m) => received.push(m) });
     socket.start();
     await tick();
-    const shared = { id: "1", sender_id: "u", sender_name: "Ravi", created_at: "2026-01-01Z" };
+    const shared = {
+      id: "1",
+      sender_id: "u",
+      sender_name: "Ravi",
+      created_at: "2026-01-01Z",
+      reactions: [],
+    };
     last().onmessage!({ data: JSON.stringify({ type: "message", text: "hi", ...shared }) });
     expect(received).toEqual([fromRest({ ...shared, message: "hi" })]);
+  });
+
+  it("passes a reaction frame on to listeners", async () => {
+    const socket = make();
+    const reaction = vi.fn();
+    socket.subscribe({ reaction });
+    socket.start();
+    await tick();
+    const reactions = [{ user_id: "u", user_name: "Ravi", emoji: "👍" }];
+    last().onmessage!({ data: JSON.stringify({ type: "reaction", message_id: "1", reactions }) });
+    expect(reaction).toHaveBeenCalledWith("1", reactions);
   });
 
   it("backs off 1s, 2s, 4s up to 30s and resets after a successful connection", async () => {

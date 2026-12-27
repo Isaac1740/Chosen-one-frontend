@@ -6,30 +6,38 @@
  * Some text colours are darker than the prototype's to reach WCAG AA contrast.
  */
 @theme {
-  --color-ink: #20231f;
-  --color-body: #555b53;
-  --color-muted: #666c63; /* prototype #777d74 */
-  --color-line: #e8eae5;
-  --color-field: #d9ddd5;
-  --color-paper: #ffffff;
-  --color-canvas: #f6f7f4;
-  --color-surface: #fbfcfa;
-  --color-hover: #f0f3ef;
-  --color-green: #2f704d;
-  --color-green-dark: #23583b;
-  --color-green-pale: #eaf3ec;
-  --color-orange: #96531f; /* prototype #a65d25 */
-  --color-orange-pale: #fbf0e5;
-  --color-red: #b0433a; /* prototype #b6473d */
-  --color-red-pale: #faecea;
-  --color-violet: #6a5299;
-  --color-violet-pale: #f1edfa;
-  --color-blue: #3e668d;
-  --color-blue-pale: #eaf2fa;
-  --color-teal: #256b66; /* "done": not in the prototype */
-  --color-teal-pale: #e5f3f2;
-  --color-neutral: #60655d;
-  --color-neutral-pale: #f3f3f1;
+  --color-ink: light-dark(#20231f, #e8ebe6);
+  --color-body: light-dark(#555b53, #c3c8bf);
+  --color-muted: light-dark(#666c63, #9aa196); /* prototype #777d74 */
+  --color-line: light-dark(#e8eae5, #2c322c);
+  --color-field: light-dark(#d9ddd5, #3d453d);
+  --color-paper: light-dark(#ffffff, #1b1f1b);
+  --color-canvas: light-dark(#f6f7f4, #111411);
+  --color-surface: light-dark(#fbfcfa, #161a16);
+  --color-hover: light-dark(#f0f3ef, #262c26);
+  --color-green: light-dark(#2f704d, #7ecb9d);
+  --color-green-dark: light-dark(#23583b, #a5dcba);
+  --color-green-pale: light-dark(#eaf3ec, #1e3628);
+  --color-orange: light-dark(#96531f, #e3a36c); /* prototype #a65d25 */
+  --color-orange-pale: light-dark(#fbf0e5, #3a2a1b);
+  --color-red: light-dark(#b0433a, #ee8d84); /* prototype #b6473d */
+  --color-red-pale: light-dark(#faecea, #3d2220);
+  --color-violet: light-dark(#6a5299, #b9a3e3);
+  --color-violet-pale: light-dark(#f1edfa, #2d2540);
+  --color-blue: light-dark(#3e668d, #93bbe0);
+  --color-blue-pale: light-dark(#eaf2fa, #1e2e3e);
+  --color-teal: light-dark(#256b66, #7fccc5); /* "done": not in the prototype */
+  --color-teal-pale: light-dark(#e5f3f2, #173331);
+  --color-neutral: light-dark(#60655d, #aab0a5);
+  --color-neutral-pale: light-dark(#f3f3f1, #282d28);
+  --color-chat: light-dark(#efeae2, #0e1512); /* chat wallpaper */
+  --color-bubble-own: light-dark(#d9fdd3, #14533b);
+
+  /* Solid fills that carry white text, so they stay deep in both themes. */
+  --color-accent: light-dark(#2f704d, #2f7a52);
+  --color-accent-hover: light-dark(#23583b, #276845);
+  --color-danger: light-dark(#b0433a, #b4463d);
+  --color-scrim: light-dark(#20231f73, #000000a6);
 
   --font-sans:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -61,8 +69,17 @@
 }
 
 @layer base {
+  /* light-dark() above follows this: the system setting, unless the user chose. */
   :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
     color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
   }
 
   body {

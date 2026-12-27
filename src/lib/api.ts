@@ -234,7 +234,7 @@ export const tasks = {
 export const dashboard = {
   adminTasks: (filters: AdminTaskFilters = {}) =>
     apiFetch<Task[]>(`/api/v1/dashboard/tasks${query(filters)}`),
-  /** Without a date: due today plus overdue unfinished. With one: that exact date only. */
+  /** Without a date: every unsubmitted task. With one: that exact date only. */
   myTasks: (date?: string) => apiFetch<Task[]>(`/api/v1/dashboard/my-tasks${query({ date })}`),
 };
 
@@ -277,11 +277,18 @@ export const billing = {
 
 /** A history item as REST sends it; `lib/ws.ts` converts it to the app's ChatMessage. */
 export type RestChatMessage = Schemas["ChatMessageOut"];
+export type RestReaction = Schemas["ReactionOut"];
 
 export const chat = {
   /** Newest first. Pass `next_cursor` back for the next older page. */
   messages: (cursor?: string, limit?: number) =>
     apiFetch<Schemas["ChatHistoryPage"]>(`/api/v1/chat/messages${query({ cursor, limit })}`),
+  /** `null` removes the caller's reaction. */
+  react: (messageId: string, emoji: string | null) =>
+    apiFetch<RestReaction[]>(`/api/v1/chat/messages/${messageId}/reaction`, {
+      method: "POST",
+      body: { emoji } satisfies Schemas["ReactionIn"],
+    }),
   unreadCount: () => apiFetch<number>("/api/v1/chat/unread-count"),
   markRead: () => apiFetch<number>("/api/v1/chat/read", { method: "POST" }),
 };

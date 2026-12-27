@@ -31,10 +31,34 @@ export function formatDateTime(timestamp: string | null): string {
   return timestamp ? dateTimeFormat.format(new Date(timestamp)) : "—";
 }
 
+/** Today in the business timezone, as YYYY-MM-DD. */
+export function currentDate(now = new Date()): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now);
+}
+
+const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: TIME_ZONE,
+});
+
+export function formatTime(timestamp: string): string {
+  return timeFormat.format(new Date(timestamp));
+}
+
+/** "Today", "Yesterday" or the date, for separating chat messages by day. */
+export function formatDay(timestamp: string, now = new Date()): string {
+  const day = currentDate(new Date(timestamp));
+  if (day === currentDate(now)) return "Today";
+  if (day === currentDate(new Date(now.getTime() - 24 * 60 * 60 * 1000))) return "Yesterday";
+  return formatDate(day);
+}
+
 /** The current month in the business timezone, as YYYY-MM. */
 export function currentMonth(now = new Date()): string {
-  // en-CA formats dates as YYYY-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now).slice(0, 7);
+  return currentDate(now).slice(0, 7);
 }
 
 /** "2026-12" plus -1 -> "2026-11". */

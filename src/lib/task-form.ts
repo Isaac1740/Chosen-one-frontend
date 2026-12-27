@@ -1,4 +1,5 @@
 import type { Task, TaskCreate, TaskStatus, TaskUpdate } from "@/lib/api";
+import { currentDate } from "@/lib/format";
 
 export const TITLE_MAX = 200;
 export const NOTES_MAX = 5000;
@@ -27,7 +28,7 @@ export function initialValues(task?: Task): TaskValues {
 }
 
 /** Usability checks only (NFR-030); the backend validates again and is authoritative. */
-export function validateTask(values: TaskValues): TaskErrors {
+export function validateTask(values: TaskValues, savedDueDate?: string): TaskErrors {
   const errors: TaskErrors = {};
   const title = [...values.title.trim()].length;
   if (title === 0) errors.title = "Enter a title.";
@@ -35,6 +36,10 @@ export function validateTask(values: TaskValues): TaskErrors {
   if (!values.client_id) errors.client_id = "Choose a client.";
   if (!values.assigned_to) errors.assigned_to = "Choose an employee.";
   if (!values.due_date) errors.due_date = "Choose a due date.";
+  // An overdue task keeps its date while other fields are edited.
+  else if (values.due_date !== savedDueDate && values.due_date < currentDate()) {
+    errors.due_date = "Choose today or a later date.";
+  }
   if ([...values.notes.trim()].length > NOTES_MAX) {
     errors.notes = `Use at most ${NOTES_MAX} characters.`;
   }

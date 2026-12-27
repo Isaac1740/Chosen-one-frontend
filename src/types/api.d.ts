@@ -419,6 +419,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/messages/{message_id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * React
+         * @description Returns the message's reactions and sends them to every open chat.
+         */
+        post: operations["react_api_v1_chat_messages__message_id__reaction_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat/unread-count": {
         parameters: {
             query?: never;
@@ -650,6 +670,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Reactions
+             * @default []
+             */
+            reactions: components["schemas"]["ReactionOut"][];
         };
         /**
          * ClientCreate
@@ -762,6 +787,23 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** ReactionIn */
+        ReactionIn: {
+            /** Emoji */
+            emoji: string | null;
+        };
+        /** ReactionOut */
+        ReactionOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Name */
+            user_name: string;
+            /** Emoji */
+            emoji: string;
         };
         /** StatusChange */
         StatusChange: {
@@ -1763,6 +1805,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatHistoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    react_api_v1_chat_messages__message_id__reaction_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionOut"][];
                 };
             };
             /** @description Validation Error */

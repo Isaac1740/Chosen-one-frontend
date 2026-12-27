@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { FormField } from "@/components/ui/FormField";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { ApiError, auth } from "@/lib/api";
 
 // Mirrors the backend policy (plan D-08) for usability only; the backend is authoritative.
-const MIN_LENGTH = 10;
+const MIN_LENGTH = 5;
 const MAX_LENGTH = 128;
 
 export function AcceptInvitationForm({ token }: { token: string }) {
@@ -52,9 +52,8 @@ export function AcceptInvitationForm({ token }: { token: string }) {
     <form method="post" onSubmit={handleSubmit} noValidate className="grid gap-4">
       <h1 className="text-xl font-semibold">Set your password</h1>
       {error && <Alert tone="error">{error}</Alert>}
-      <FormField
+      <PasswordField
         label="Password"
-        type="password"
         name="password"
         autoComplete="new-password"
         required
@@ -63,9 +62,8 @@ export function AcceptInvitationForm({ token }: { token: string }) {
         onChange={(event) => setPassword(event.target.value)}
         error={fieldErrors.password}
       />
-      <FormField
+      <PasswordField
         label="Confirm password"
-        type="password"
         name="confirmation"
         autoComplete="new-password"
         required

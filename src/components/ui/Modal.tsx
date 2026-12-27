@@ -32,7 +32,7 @@ export function Modal({ title, description, onClose, children }: ModalProps) {
       onClose={() => !ref.current?.open && onClose()}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
-      className="m-auto max-h-[90vh] w-[min(520px,calc(100vw-2rem))] overflow-auto rounded-modal border border-line bg-paper p-0 text-left text-ink shadow-modal backdrop:bg-ink/45"
+      className="m-auto max-h-[90vh] w-[min(520px,calc(100vw-2rem))] overflow-auto rounded-modal border border-line bg-paper p-0 text-left text-ink shadow-modal backdrop:bg-scrim"
     >
       <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div>

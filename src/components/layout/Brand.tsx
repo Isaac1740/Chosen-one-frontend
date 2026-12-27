@@ -3,7 +3,7 @@ export function Brand() {
     <div className="flex items-center gap-2.5 px-3">
       <div
         aria-hidden="true"
-        className="grid size-8.5 shrink-0 place-items-center rounded-[11px] bg-green text-[15px] font-bold text-white"
+        className="grid size-8.5 shrink-0 place-items-center rounded-[11px] bg-accent text-[15px] font-bold text-white"
       >
         T.
       </div>

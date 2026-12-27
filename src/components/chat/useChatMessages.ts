@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chat, type ApiError } from "@/lib/api";
 import { toApiError } from "@/lib/errors";
-import { chatSocket, fromRest, mergeMessages, type ChatMessage } from "@/lib/ws";
+import { chatSocket, fromRest, mergeMessages, type ChatMessage, type Reaction } from "@/lib/ws";
 
 const PAGE_SIZE = 20;
 const CATCH_UP_PAGE_SIZE = 50;
@@ -46,6 +46,12 @@ export function useChatMessages(
     setMessages((current) => mergeMessages(current, incoming));
   }, []);
 
+  const setReactions = useCallback((messageId: string, reactions: Reaction[]) => {
+    setMessages((current) =>
+      current.map((message) => (message.id === messageId ? { ...message, reactions } : message)),
+    );
+  }, []);
+
   const advance = useCallback((seen: ChatMessage[]) => {
     for (const message of seen) upTo.current = Math.max(upTo.current, sentAt(message));
   }, []);
@@ -78,6 +84,8 @@ export function useChatMessages(
             missed.push(
               ...items.filter((m) => sentAt(m) >= upTo.current && !known.current.has(m.id)),
             );
+            // Reactions may have changed while disconnected.
+            add(items.filter((m) => known.current.has(m.id)));
             overlapped = items.some((m) => sentAt(m) <= upTo.current);
             next = page.next_cursor ?? undefined;
             if (!next) overlapped = true;
@@ -106,6 +114,7 @@ export function useChatMessages(
 
   useEffect(() => {
     const unsubscribe = chatSocket.subscribe({
+      reaction: setReactions,
       open: () => void sync(),
       status: () => {
         if (chatSocket.status !== "open") live.current = false;
@@ -121,7 +130,7 @@ export function useChatMessages(
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void sync();
     return unsubscribe;
-  }, [add, advance, sync]);
+  }, [add, advance, sync, setReactions]);
 
   const loadOlder = useCallback(async () => {
     if (!cursor) return;
@@ -137,5 +146,5 @@ export function useChatMessages(
     setLoadingOlder(false);
   }, [cursor, add]);
 
-  return { messages, cursor, error, loadingOlder, loadOlder, retry: sync };
+  return { messages, cursor, error, loadingOlder, loadOlder, retry: sync, setReactions };
 }

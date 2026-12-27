@@ -41,7 +41,7 @@ export function TaskTable({
           <Cell label="Client">{task.client_name}</Cell>
           <Cell label="Task" className="font-semibold text-ink">
             {href ? (
-              <Link href={href(task)} className="underline-offset-2 hover:underline">
+              <Link href={href(task)} className="text-green underline underline-offset-2">
                 {task.title}
               </Link>
             ) : (

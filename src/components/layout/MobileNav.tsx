@@ -48,11 +48,11 @@ export function MobileNav() {
       </button>
       <dialog
         ref={ref}
-        onClose={() => setOpen(false)}
+        onClose={(event) => event.target === ref.current && setOpen(false)}
         // A click on the backdrop targets the dialog element itself.
         onClick={(event) => event.target === ref.current && close()}
         aria-label="Menu"
-        className="m-0 h-dvh max-h-none w-[min(280px,85vw)] border-r border-line bg-surface p-0 text-ink backdrop:bg-ink/45"
+        className="m-0 h-dvh max-h-none w-[min(280px,85vw)] border-r border-line bg-surface p-0 text-ink backdrop:bg-scrim"
       >
         <div className="flex min-h-full flex-col px-3 py-4">
           <div className="mb-6 flex items-center justify-between gap-2">

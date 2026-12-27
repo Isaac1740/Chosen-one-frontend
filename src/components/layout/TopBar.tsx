@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { MobileNav } from "@/components/layout/MobileNav";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { UserMenu } from "@/components/layout/UserMenu";
 import { useCurrentUser } from "@/lib/auth";
 import { navItemsFor } from "@/lib/navigation";
@@ -20,7 +21,10 @@ export function TopBar() {
           {current?.label ?? (pathname.startsWith("/tasks/") ? "Task" : "")}
         </strong>
       </p>
-      <UserMenu />
+      <div className="ml-auto flex items-center gap-3">
+        <ThemeToggle />
+        <UserMenu />
+      </div>
     </header>
   );
 }

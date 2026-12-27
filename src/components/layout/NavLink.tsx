@@ -37,7 +37,7 @@ export function NavLink({ href, label, icon, badge, onNavigate }: NavLinkProps) 
       </span>
       {label}
       {!!badge && (
-        <span className="ml-auto rounded-full bg-green px-2 py-0.5 text-xs font-bold text-white">
+        <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">
           {badge > 99 ? "99+" : badge}
           <span className="sr-only"> unread</span>
         </span>

@@ -9,13 +9,14 @@ import { TaskTable } from "@/components/tasks/TaskTable";
 import { Button } from "@/components/ui/Button";
 import { FormField, SelectField } from "@/components/ui/FormField";
 import { PageHeading } from "@/components/ui/PageHeading";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Card, DataPanel } from "@/components/ui/Panel";
 import { useToast } from "@/components/ui/Toast";
 import { clients, dashboard, tasks, users, type OpenStatus, type Task } from "@/lib/api";
 import { toApiError } from "@/lib/errors";
 import { useResource } from "@/lib/useResource";
 
-const SEARCH_DELAY_MS = 300;
+const SEARCH_DELAY_MS = 600;
 
 async function loadFilterChoices() {
   const [clientList, userList] = await Promise.all([clients.list(), users.list()]);
@@ -35,6 +36,7 @@ export function AdminDashboard() {
   const [deleted, setDeleted] = useState(false);
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
+  const [submitting, setSubmitting] = useState<Task | null>(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -168,6 +170,11 @@ export function AdminDashboard() {
                 </Button>
               ) : (
                 <>
+                  {task.status === "done" && (
+                    <Button onClick={() => setSubmitting(task)}>
+                      Submit<span className="sr-only">: {task.title}</span>
+                    </Button>
+                  )}
                   <Button variant="secondary" onClick={() => setEditing(task)}>
                     Edit<span className="sr-only">: {task.title}</span>
                   </Button>
@@ -197,6 +204,21 @@ export function AdminDashboard() {
             list.reload();
           }}
         />
+      )}
+      {submitting && (
+        <ConfirmDialog
+          title="Submit task?"
+          confirmLabel="Submit task"
+          tone="primary"
+          onConfirm={async () => {
+            await tasks.changeStatus(submitting.id, "submitted");
+            toast.success(`“${submitting.title}” is now on the Submitted page.`);
+            list.reload();
+          }}
+          onClose={() => setSubmitting(null)}
+        >
+          “{submitting.title}” will move from the dashboard to the Submitted page.
+        </ConfirmDialog>
       )}
       {toast.node}
     </>

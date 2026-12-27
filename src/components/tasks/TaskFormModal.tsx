@@ -9,7 +9,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
 import { clients, tasks, users, type Task, type TaskStatus } from "@/lib/api";
 import { toApiError } from "@/lib/errors";
-import { STATUS_LABELS, STATUSES } from "@/lib/format";
+import { currentDate, STATUS_LABELS, STATUSES } from "@/lib/format";
 import {
   initialValues,
   NOTES_MAX,
@@ -62,7 +62,7 @@ export function TaskFormModal({ task, onClose, onSaved }: TaskFormModalProps) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const invalid = validateTask(values);
+    const invalid = validateTask(values, task?.due_date);
     setErrors(invalid);
     setFormError(null);
     if (Object.keys(invalid).length > 0) return;
@@ -153,6 +153,7 @@ export function TaskFormModal({ task, onClose, onSaved }: TaskFormModalProps) {
           label="Due date"
           type="date"
           required
+          min={currentDate()}
           value={values.due_date}
           onChange={(event) => set("due_date", event.target.value)}
           error={errors.due_date}

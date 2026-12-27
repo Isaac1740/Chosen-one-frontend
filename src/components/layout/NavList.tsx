@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { useUnreadChat } from "@/components/chat/ChatProvider";
 import { NavLink, navItemClasses } from "@/components/layout/NavLink";
-import { Toast } from "@/components/ui/Toast";
-import { ApiError } from "@/lib/api";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/lib/auth";
 import { cx } from "@/lib/cx";
 import { navItemsFor } from "@/lib/navigation";
@@ -13,21 +12,8 @@ import { navItemsFor } from "@/lib/navigation";
 export function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth();
   const { unread } = useUnreadChat();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   if (!user) return null;
-
-  async function handleLogout() {
-    setBusy(true);
-    setError(null);
-    try {
-      await logout();
-    } catch (cause) {
-      const detail = cause instanceof ApiError ? ` ${cause.message}` : "";
-      setError(`You are still signed in: logging out failed.${detail}`);
-      setBusy(false);
-    }
-  }
 
   return (
     <>
@@ -45,19 +31,28 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <li>
             <button
               type="button"
-              onClick={handleLogout}
-              disabled={busy}
+              onClick={() => setConfirming(true)}
               className={cx(navItemClasses, "text-body hover:bg-hover hover:text-ink")}
             >
               <span aria-hidden="true" className="grid w-5 place-items-center">
                 ⏻
               </span>
-              {busy ? "Logging out…" : "Logout"}
+              Logout
             </button>
           </li>
         </ul>
       </nav>
-      <Toast tone="error" message={error} onDismiss={() => setError(null)} />
+      {confirming && (
+        <ConfirmDialog
+          title="Log out?"
+          confirmLabel="Log out"
+          tone="primary"
+          onConfirm={logout}
+          onClose={() => setConfirming(false)}
+        >
+          You will need to enter your email and password to sign in again.
+        </ConfirmDialog>
+      )}
     </>
   );
 }

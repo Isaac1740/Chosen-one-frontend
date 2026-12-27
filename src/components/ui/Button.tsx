@@ -2,9 +2,9 @@ import type { ComponentProps } from "react";
 import { cx } from "@/lib/cx";
 
 const VARIANTS = {
-  primary: "border-green bg-green text-white shadow-button hover:bg-green-dark",
+  primary: "border-accent bg-accent text-white shadow-button hover:bg-accent-hover",
   secondary: "border-field bg-paper text-body hover:bg-hover",
-  danger: "border-red bg-red text-white hover:brightness-90",
+  danger: "border-danger bg-danger text-white hover:brightness-90",
   ghost: "border-transparent bg-transparent text-body hover:bg-hover hover:text-ink",
 };
 

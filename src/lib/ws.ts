@@ -7,7 +7,7 @@
  * the access cookie disappears when it expires, so every connection attempt first makes a REST
  * call, which refreshes the cookie once if needed (and reports a lost session).
  */
-import { auth, refreshSession, type RestChatMessage } from "@/lib/api";
+import { auth, refreshSession, type RestChatMessage, type RestReaction } from "@/lib/api";
 
 export interface ChatMessage {
   id: string;
@@ -15,7 +15,10 @@ export interface ChatMessage {
   senderName: string;
   text: string;
   createdAt: string;
+  reactions: Reaction[];
 }
+
+export type Reaction = RestReaction;
 
 export type ChatStatus = "offline" | "connecting" | "open" | "reconnecting";
 
@@ -27,11 +30,13 @@ export function fromRest(item: RestChatMessage): ChatMessage {
     senderName: item.sender_name,
     text: item.message,
     createdAt: item.created_at,
+    reactions: item.reactions ?? [],
   };
 }
 
 type Frame =
   | ({ type: "message"; text: string } & Omit<RestChatMessage, "message">)
+  | { type: "reaction"; message_id: string; reactions: Reaction[] }
   | { type: "error"; code: string; message: string };
 
 /** http -> ws, https -> wss. */
@@ -63,6 +68,8 @@ const MAX_AUTH_RETRIES = 3;
 
 export interface ChatListener {
   message?: (message: ChatMessage) => void;
+  /** Someone reacted: the full list for that message. */
+  reaction?: (messageId: string, reactions: Reaction[]) => void;
   /** A connection opened: the moment to fetch whatever was missed. */
   open?: () => void;
   /** The server refused a frame this socket sent. */
@@ -179,6 +186,8 @@ export class ChatSocket {
       const { text, ...rest } = frame;
       const message = fromRest({ ...rest, message: text });
       this.listeners.forEach((listener) => listener.message?.(message));
+    } else if (frame.type === "reaction") {
+      this.listeners.forEach((listener) => listener.reaction?.(frame.message_id, frame.reactions));
     } else if (frame.type === "error") {
       this.listeners.forEach((listener) => listener.error?.(frame));
     }

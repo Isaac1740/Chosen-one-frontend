@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,6 +12,8 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useUnreadChat } from "@/components/chat/ChatProvider";
+import { EmojiPicker } from "@/components/chat/EmojiPicker";
+import { MessageBubble } from "@/components/chat/MessageBubble";
 import { useChatMessages } from "@/components/chat/useChatMessages";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -19,9 +22,11 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { TextArea } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeading } from "@/components/ui/PageHeading";
+import { chat } from "@/lib/api";
 import { useCurrentUser } from "@/lib/auth";
 import { cx } from "@/lib/cx";
-import { formatDateTime } from "@/lib/format";
+import { toApiError } from "@/lib/errors";
+import { formatDay } from "@/lib/format";
 import { chatSocket, type ChatMessage, type ChatStatus } from "@/lib/ws";
 
 const MAX_LENGTH = 2000; // CHAT-011, OQ-54
@@ -122,10 +127,40 @@ export function ChatRoom() {
     setSendError("The connection dropped before your message was sent. Send it again.");
   }, []);
 
-  const { messages, cursor, error, loadingOlder, loadOlder, retry } = useChatMessages(
+  const { messages, cursor, error, loadingOlder, loadOlder, retry, setReactions } = useChatMessages(
     onArrival,
     onCaughtUp,
   );
+
+  /** The message whose reaction choices are showing. */
+  const [picking, setPicking] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const react = useCallback(
+    async (messageId: string, emoji: string | null) => {
+      setPicking(null);
+      try {
+        setReactions(messageId, await chat.react(messageId, emoji));
+        setSendError(null);
+      } catch (cause) {
+        setSendError(toApiError(cause).message);
+      }
+    },
+    [setReactions],
+  );
+
+  /** Inserts at the cursor, replacing any selection. */
+  function addEmoji(emoji: string) {
+    const box = input.current;
+    const start = box?.selectionStart ?? draft.length;
+    const end = box?.selectionEnd ?? draft.length;
+    setDraft(draft.slice(0, start) + emoji + draft.slice(end));
+    requestAnimationFrame(() => {
+      box?.focus();
+      box?.setSelectionRange(start + emoji.length, start + emoji.length);
+    });
+  }
 
   useEffect(
     () =>
@@ -172,6 +207,7 @@ export function ChatRoom() {
     unconfirmed.current.push(text);
     stick.current = true;
     setDraft("");
+    setEmojiOpen(false);
     setSendError(null);
   }
 
@@ -204,26 +240,27 @@ export function ChatRoom() {
         {messages.length === 0 ? (
           <EmptyState title="No messages yet" message="Say hello to the team." icon="✉" />
         ) : (
-          <ol className="grid gap-2">
-            {messages.map((message) => {
-              const own = message.senderId === user?.id;
+          <ol className="grid gap-0.5">
+            {messages.map((message, index) => {
+              const previous = messages[index - 1];
+              const day = formatDay(message.createdAt);
+              const newDay = !previous || formatDay(previous.createdAt) !== day;
               return (
-                <li
-                  key={message.id}
-                  className={cx(
-                    "max-w-[85%] min-w-0 rounded-card px-3 py-2",
-                    own ? "justify-self-end bg-green-pale" : "justify-self-start bg-neutral-pale",
+                <Fragment key={message.id}>
+                  {newDay && (
+                    <li className="my-2 justify-self-center rounded-lg bg-paper px-3 py-1 text-xs font-semibold text-muted shadow-button">
+                      {day}
+                    </li>
                   )}
-                >
-                  <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
-                    <span className="font-semibold text-ink">
-                      {own ? "You" : message.senderName}
-                    </span>
-                    <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
-                  </p>
-                  {/* Plain text only: React escapes it (SEC-071). */}
-                  <p className="mt-0.5 wrap-anywhere whitespace-pre-wrap">{message.text}</p>
-                </li>
+                  <MessageBubble
+                    message={message}
+                    userId={user?.id}
+                    startsGroup={newDay || previous.senderId !== message.senderId}
+                    picking={picking === message.id}
+                    onPick={setPicking}
+                    onReact={react}
+                  />
+                </Fragment>
               );
             })}
           </ol>
@@ -258,7 +295,14 @@ export function ChatRoom() {
           </Alert>
         </div>
       )}
-      <div className="flex h-[calc(100dvh-15rem)] min-h-96 flex-col rounded-card border border-line bg-paper">
+      <div
+        className="flex h-[calc(100dvh-15rem)] min-h-96 flex-col overflow-hidden rounded-card border border-line bg-paper"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          setPicking(null);
+          setEmojiOpen(false);
+        }}
+      >
         <div
           ref={list}
           role="region"
@@ -268,18 +312,30 @@ export function ChatRoom() {
             const box = event.currentTarget;
             stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM_PX;
           }}
-          className="min-h-0 flex-1 overflow-y-auto p-3"
+          className="min-h-0 flex-1 overflow-y-auto bg-chat p-3 sm:px-6"
         >
           {history()}
         </div>
-        <form method="post" onSubmit={send} className="border-t border-line p-3">
+        <form method="post" onSubmit={send} className="border-t border-line bg-surface p-3">
           {sendError && (
             <div className="mb-2">
               <Alert tone="error">{sendError}</Alert>
             </div>
           )}
+          {emojiOpen && <EmojiPicker onSelect={addEmoji} />}
           <div className="flex items-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEmojiOpen(!emojiOpen)}
+              disabled={!connected}
+              aria-label="Emoji"
+              aria-expanded={emojiOpen}
+              className="grid size-10.5 shrink-0 place-items-center rounded-full text-xl hover:bg-hover disabled:opacity-60"
+            >
+              😊
+            </button>
             <TextArea
+              ref={input}
               aria-label="Message"
               placeholder={connected ? "Write a message" : "Waiting for the connection…"}
               rows={1}
@@ -291,11 +347,16 @@ export function ChatRoom() {
               aria-describedby="message-help"
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onKeyDown}
-              className="max-h-40 min-h-10.5! aria-disabled:opacity-60"
+              className="max-h-40 min-h-10.5! rounded-3xl! py-2 aria-disabled:opacity-60"
             />
-            <Button type="submit" disabled={!connected || !draft.trim() || tooLong}>
-              Send
-            </Button>
+            <button
+              type="submit"
+              disabled={!connected || !draft.trim() || tooLong}
+              aria-label="Send"
+              className="grid size-10.5 shrink-0 place-items-center rounded-full bg-accent text-lg text-white hover:bg-accent-hover disabled:opacity-50"
+            >
+              <span aria-hidden="true">➤</span>
+            </button>
           </div>
           <p id="message-help" className={cx("mt-1 text-xs", tooLong ? "text-red" : "text-muted")}>
             Enter sends, Shift+Enter adds a line.
