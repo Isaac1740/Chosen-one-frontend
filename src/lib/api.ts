@@ -275,6 +275,13 @@ export const billing = {
     apiFetch<BillingRecord>(`/api/v1/billing/${id(billingId)}`, { method: "PATCH", body }),
 };
 
+export const push = {
+  /** `null` when the server has notifications turned off. */
+  key: () => apiFetch<{ public_key: string | null }>("/api/v1/push/key"),
+  subscribe: (subscription: PushSubscriptionJSON) =>
+    apiFetch<void>("/api/v1/push/subscriptions", { method: "POST", body: subscription }),
+};
+
 /** A history item as REST sends it; `lib/ws.ts` converts it to the app's ChatMessage. */
 export type RestChatMessage = Schemas["ChatMessageOut"];
 export type RestReaction = Schemas["ReactionOut"];

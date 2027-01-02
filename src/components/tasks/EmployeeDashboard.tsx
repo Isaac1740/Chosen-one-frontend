@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { DateFilter } from "@/components/tasks/DateFilter";
+import { NotificationPrompt } from "@/components/tasks/NotificationPrompt";
 import { TaskTable } from "@/components/tasks/TaskTable";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -54,6 +55,7 @@ export function EmployeeDashboard() {
             : "All your tasks that are not submitted yet, earliest due first."
         }
       />
+      <NotificationPrompt />
       <div className="mb-4 max-w-xs">
         <DateFilter value={date} onChange={setDate} />
       </div>

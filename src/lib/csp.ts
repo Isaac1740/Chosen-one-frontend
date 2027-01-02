@@ -18,6 +18,8 @@ export function contentSecurityPolicy({
     "default-src 'self'",
     // React needs eval for its development error overlay only.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
+    // The notification worker (public/sw.js); script-src's 'strict-dynamic' would block it.
+    "worker-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     `connect-src ${connect.join(" ")}`,

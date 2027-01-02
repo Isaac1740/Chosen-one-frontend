@@ -10,6 +10,7 @@ const GUIDES: Record<Role, readonly (readonly [topic: string, text: string])[]> 
   ],
   employee: [
     ["Your tasks", "The Dashboard lists your work, earliest due first."],
+    ["Alerts", "Press “Enable notifications” on the Dashboard to hear about new tasks."],
     ["Progress", "Press “Move to next stage”: Script writing → Shooting → Editing → Done."],
     ["Changes", "A Done task can go back to Editing until an admin submits it."],
     ["Submitted", "See your handed-over work on the Submitted page."],
