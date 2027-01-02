@@ -55,7 +55,7 @@ export function EmployeeDashboard() {
             : "All your tasks that are not submitted yet, earliest due first."
         }
       />
-      <NotificationPrompt />
+      <NotificationPrompt about="a task is assigned to you" />
       <div className="mb-4 max-w-xs">
         <DateFilter value={date} onChange={setDate} />
       </div>

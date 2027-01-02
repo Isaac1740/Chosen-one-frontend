@@ -99,6 +99,9 @@ export function LoginForm() {
       <Button type="submit" disabled={submitting}>
         {submitting ? "Signing in…" : "Sign in"}
       </Button>
+      <p className="text-center text-xs text-muted">
+        Forgot your password? Ask your admin for a reset link.
+      </p>
     </form>
   );
 }

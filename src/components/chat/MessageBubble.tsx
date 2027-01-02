@@ -1,5 +1,5 @@
 import { cx } from "@/lib/cx";
-import { formatTime } from "@/lib/format";
+import { formatTime, initials, personColor } from "@/lib/format";
 import type { ChatMessage } from "@/lib/ws";
 
 // Keep in step with REACTION_EMOJIS in the backend.
@@ -16,7 +16,7 @@ export function MessageBubble({
 }: {
   message: ChatMessage;
   userId: string | undefined;
-  /** First of a run from one sender: shows the name and the tail corner. */
+  /** First of a run from one sender: shows the name, initials and the tail corner. */
   startsGroup: boolean;
   picking: boolean;
   onPick: (messageId: string | null) => void;
@@ -25,6 +25,7 @@ export function MessageBubble({
   const own = message.senderId === userId;
   const mine = message.reactions.find((reaction) => reaction.user_id === userId)?.emoji;
   const choose = (emoji: string) => onReact(message.id, emoji === mine ? null : emoji);
+  const color = own ? undefined : personColor(message.senderId);
 
   return (
     <li
@@ -35,6 +36,19 @@ export function MessageBubble({
       )}
     >
       <div className={cx("flex max-w-full items-center gap-1", own && "flex-row-reverse")}>
+        {!own && (
+          // Decoration: the name in the bubble says who it is. Later messages keep the indent.
+          <span
+            aria-hidden="true"
+            style={{ color }}
+            className={cx(
+              "grid size-7 shrink-0 place-items-center self-start rounded-full text-eyebrow font-bold",
+              startsGroup ? "border border-current bg-paper" : "invisible",
+            )}
+          >
+            {initials(message.senderName)}
+          </span>
+        )}
         <div
           className={cx(
             "min-w-0 rounded-xl px-2.5 py-1.5 shadow-button",
@@ -42,7 +56,7 @@ export function MessageBubble({
             startsGroup && (own ? "rounded-tr-none" : "rounded-tl-none"),
           )}
         >
-          <p className={cx(own || !startsGroup ? "sr-only" : "text-xs font-bold text-green")}>
+          <p style={{ color }} className={cx(startsGroup ? "text-xs font-bold" : "sr-only")}>
             {own ? "You" : message.senderName}
           </p>
           {/* Plain text only: React escapes it (SEC-071). */}
@@ -71,7 +85,7 @@ export function MessageBubble({
           role="group"
           aria-label="Reactions"
           ref={(node) => node?.scrollIntoView({ block: "nearest" })}
-          className="mt-1 flex rounded-full border border-line bg-paper p-1 shadow-toast"
+          className="mt-1 flex max-w-full flex-wrap rounded-full border border-line bg-paper p-1 shadow-toast"
         >
           {REACTIONS.map((emoji) => (
             <button
@@ -91,7 +105,7 @@ export function MessageBubble({
       )}
 
       {message.reactions.length > 0 && (
-        <div className="-mt-1 flex flex-wrap gap-1 px-1">
+        <div className={cx("-mt-1 flex flex-wrap gap-1 px-1", !own && "ml-8")}>
           {REACTIONS.map((emoji) => {
             const people = message.reactions.filter((reaction) => reaction.emoji === emoji);
             if (people.length === 0) return null;

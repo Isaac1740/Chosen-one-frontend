@@ -1,12 +1,7 @@
 "use client";
 
 import { useCurrentUser } from "@/lib/auth";
-
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/);
-  const last = words.length > 1 ? words[words.length - 1] : "";
-  return `${words[0]?.[0] ?? ""}${last[0] ?? ""}`.toUpperCase();
-}
+import { initials } from "@/lib/format";
 
 /** Who is signed in. */
 export function UserMenu() {

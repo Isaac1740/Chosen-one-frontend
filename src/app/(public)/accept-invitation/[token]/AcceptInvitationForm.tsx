@@ -11,7 +11,14 @@ import { ApiError, auth } from "@/lib/api";
 const MIN_LENGTH = 5;
 const MAX_LENGTH = 128;
 
-export function AcceptInvitationForm({ token }: { token: string }) {
+export function AcceptInvitationForm({
+  token,
+  reset,
+}: {
+  token: string;
+  /** Replacing a forgotten password instead of setting the first one. */
+  reset?: boolean;
+}) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -36,7 +43,7 @@ export function AcceptInvitationForm({ token }: { token: string }) {
 
     setSubmitting(true);
     try {
-      await auth.acceptInvitation(token, password);
+      await (reset ? auth.resetPassword : auth.acceptInvitation)(token, password);
       router.replace("/login?notice=password-set");
     } catch (cause) {
       const failure = cause instanceof ApiError ? cause : null;
@@ -50,7 +57,9 @@ export function AcceptInvitationForm({ token }: { token: string }) {
 
   return (
     <form method="post" onSubmit={handleSubmit} noValidate className="grid gap-4">
-      <h1 className="text-xl font-semibold">Set your password</h1>
+      <h1 className="text-xl font-semibold">
+        {reset ? "Choose a new password" : "Set your password"}
+      </h1>
       {error && <Alert tone="error">{error}</Alert>}
       <PasswordField
         label="Password"

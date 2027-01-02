@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
         source: "/accept-invitation/:token",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
+      {
+        source: "/reset-password/:token",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
       // Private responses: never cached by the browser or by Vercel's CDN.
       {
         source: "/api/v1/:path*",
@@ -44,7 +48,7 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
   logging: {
     // SEC-033: the invitation token is part of the path; keep it out of the dev server log.
-    incomingRequests: { ignore: [/accept-invitation/] },
+    incomingRequests: { ignore: [/accept-invitation/, /reset-password\//] },
   },
   turbopack: {
     rules: {

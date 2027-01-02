@@ -93,3 +93,19 @@ export const NEXT_STATUS: Partial<Record<TaskStatus, TaskStatus>> = {
   shooting: "editing",
   editing: "done",
 };
+
+/** "Asha Rao" -> "AR". */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words[words.length - 1] : "";
+  // Spread, so a name starting with an emoji or a rare character is not cut in half.
+  return `${[...(words[0] ?? "")][0] ?? ""}${[...last][0] ?? ""}`.toUpperCase();
+}
+
+/** A colour that stays the same for one person, readable in light and dark. */
+export function personColor(id: string): string {
+  let hash = 0;
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const hue = hash % 360;
+  return `light-dark(hsl(${hue} 65% 30%), hsl(${hue} 65% 75%))`;
+}

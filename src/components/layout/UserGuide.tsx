@@ -3,9 +3,11 @@ import type { Role } from "@/lib/api";
 const GUIDES: Record<Role, readonly (readonly [topic: string, text: string])[]> = {
   admin: [
     ["Tasks", "Use “+ New task” on the Dashboard to assign work. Edit or delete it from its row."],
+    ["Alerts", "Press “Enable notifications” to hear when a task is marked done."],
     ["Submit", "When a task is Done, press Submit to move it to the Submitted page."],
     ["Restore", "Tick “Show deleted” to bring back a deleted task."],
     ["Employees", "Invite an employee, then send them the link yourself. No email is sent."],
+    ["Passwords", "On Employees, press “Reset password” and send them the link."],
     ["Payments", "Add a client, pick a month, then add its record."],
   ],
   employee: [

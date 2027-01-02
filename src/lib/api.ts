@@ -149,6 +149,12 @@ export const auth = {
       body: { token, password } satisfies Schemas["AcceptInvitationRequest"],
       skipAuthRefresh: true,
     }),
+  resetPassword: (token: string, password: string) =>
+    apiFetch<{ status: string }>("/api/v1/auth/reset-password", {
+      method: "POST",
+      body: { token, password },
+      skipAuthRefresh: true,
+    }),
 };
 
 // The schema types these as plain strings; the backend constrains them (ROLE-001, FR-300).
@@ -206,6 +212,9 @@ export const users = {
     apiFetch<Invitation>(`/api/v1/users/${id(userId)}/resend-invitation`, { method: "POST" }),
   revokeInvitation: (userId: string) =>
     apiFetch<void>(`/api/v1/users/${id(userId)}/invitation`, { method: "DELETE" }),
+  /** A one-time link for an employee who forgot their password. */
+  resetPasswordLink: (userId: string) =>
+    apiFetch<Invitation>(`/api/v1/users/${id(userId)}/reset-password`, { method: "POST" }),
   deactivate: (userId: string) =>
     apiFetch<ManagedUser>(`/api/v1/users/${id(userId)}/deactivate`, { method: "POST" }),
   reactivate: (userId: string) =>

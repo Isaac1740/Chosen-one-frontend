@@ -6,14 +6,13 @@ import { Card } from "@/components/ui/Panel";
 import { enablePush, pushState, type PushState } from "@/lib/push";
 
 const MESSAGES = {
-  off: "Get a notification on this device when a task is assigned to you.",
   blocked: "Notifications are blocked. Allow them for this site in your browser settings.",
   "needs-install":
     "To get task notifications on iPhone or iPad, tap Share, then Add to Home Screen, and open the app from there (iOS 16.4 or later).",
 };
 
-/** Shown until this device receives task notifications. */
-export function NotificationPrompt() {
+/** Shown until this device receives task notifications. `about` says when one will arrive. */
+export function NotificationPrompt({ about }: { about: string }) {
   const [state, setState] = useState<PushState>("unavailable");
   const [publicKey, setPublicKey] = useState("");
   const [failed, setFailed] = useState(false);
@@ -35,7 +34,9 @@ export function NotificationPrompt() {
     <div className="mb-4">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-sm">{MESSAGES[state]}</p>
+          <p className="text-sm">
+            {state === "off" ? `Get a notification on this device when ${about}.` : MESSAGES[state]}
+          </p>
           {state === "off" && (
             <Button
               onClick={() => {

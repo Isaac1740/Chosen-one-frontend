@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DateFilter } from "@/components/tasks/DateFilter";
 import { DeleteTaskDialog } from "@/components/tasks/DeleteTaskDialog";
+import { NotificationPrompt } from "@/components/tasks/NotificationPrompt";
 import { StatusFilter } from "@/components/tasks/StatusFilter";
 import { TaskFormModal } from "@/components/tasks/TaskFormModal";
 import { TaskTable } from "@/components/tasks/TaskTable";
@@ -87,6 +88,8 @@ export function AdminDashboard() {
         title="Dashboard"
         actions={<Button onClick={() => setEditing("new")}>+ New task</Button>}
       />
+
+      <NotificationPrompt about="an employee marks a task done" />
 
       <div className="mb-4">
         <Card>

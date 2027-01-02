@@ -56,6 +56,7 @@ export function Employees() {
   const list = useResource(users.list);
   const [inviting, setInviting] = useState(false);
   const [resent, setResent] = useState<Invitation | null>(null);
+  const [reset, setReset] = useState<Invitation | null>(null);
   const [confirm, setConfirm] = useState<{ action: Action; user: ManagedUser } | null>(null);
   const toast = useToast();
 
@@ -66,6 +67,15 @@ export function Employees() {
       toast.failure(toApiError(cause).message);
     }
     list.reload();
+  }
+
+  async function resetPassword(user: ManagedUser) {
+    try {
+      setReset(await users.resetPasswordLink(user.id));
+    } catch (cause) {
+      toast.failure(toApiError(cause).message);
+      list.reload();
+    }
   }
 
   function actions(user: ManagedUser) {
@@ -86,9 +96,15 @@ export function Employees() {
         </>
       );
     }
-    return user.is_active
-      ? button("Deactivate", () => setConfirm({ action: "deactivate", user }), true)
-      : button("Reactivate", () => setConfirm({ action: "reactivate", user }));
+    if (!user.is_active) {
+      return button("Reactivate", () => setConfirm({ action: "reactivate", user }));
+    }
+    return (
+      <>
+        {button("Reset password", () => resetPassword(user))}
+        {button("Deactivate", () => setConfirm({ action: "deactivate", user }), true)}
+      </>
+    );
   }
 
   const action = confirm && ACTIONS[confirm.action];
@@ -149,6 +165,15 @@ export function Employees() {
           onClose={() => setResent(null)}
         >
           <InvitationLink invitation={resent} />
+        </Modal>
+      )}
+      {reset && (
+        <Modal
+          title="Password reset link"
+          description="Their current password works until they use it."
+          onClose={() => setReset(null)}
+        >
+          <InvitationLink invitation={reset} reset />
         </Modal>
       )}
       {confirm && action && (
