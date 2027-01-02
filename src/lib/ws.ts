@@ -2,12 +2,12 @@
  * The chat WebSocket (CHAT-002, CHAT-010, SEC-060..064). One socket per tab for the whole
  * signed-in app, so the unread badge updates on every page.
  *
- * Authentication is the HTTP-only access cookie, sent by the browser with the handshake; no
- * token is ever read or attached here. A refused handshake only shows up as close code 1006, and
- * the access cookie disappears when it expires, so every connection attempt first makes a REST
- * call, which refreshes the cookie once if needed (and reports a lost session).
+ * The socket goes straight to the backend, which never receives this origin's auth cookies. So
+ * every connection attempt first asks for a single-use ticket over REST (which refreshes the
+ * session once if needed, and reports a lost one) and sends it as the first frame, never in the
+ * URL. The socket counts as open once the server answers `ready`.
  */
-import { auth, refreshSession, type RestChatMessage, type RestReaction } from "@/lib/api";
+import { chat, refreshSession, type RestChatMessage, type RestReaction } from "@/lib/api";
 
 export interface ChatMessage {
   id: string;
@@ -35,6 +35,7 @@ export function fromRest(item: RestChatMessage): ChatMessage {
 }
 
 type Frame =
+  | { type: "ready" }
   | ({ type: "message"; text: string } & Omit<RestChatMessage, "message">)
   | { type: "reaction"; message_id: string; reactions: Reaction[] }
   | { type: "error"; code: string; message: string };
@@ -80,8 +81,8 @@ export interface ChatListener {
 export interface ChatSocketDeps {
   url: () => string;
   create: (url: string) => WebSocket;
-  /** Resolves when the access cookie is usable. */
-  ensureSession: () => Promise<unknown>;
+  /** A fresh single-use ticket; fails if there is no session. */
+  ticket: () => Promise<string>;
   refresh: () => Promise<boolean>;
 }
 
@@ -146,8 +147,9 @@ export class ChatSocket {
   private async connect(): Promise<void> {
     const generation = ++this.generation;
     this.timer = null;
+    let ticket: string;
     try {
-      await this.deps.ensureSession();
+      ticket = await this.deps.ticket();
     } catch {
       // A lost session has already called close() through the api layer; otherwise try later.
       if (generation === this.generation) this.retry();
@@ -158,12 +160,7 @@ export class ChatSocket {
     const socket = this.deps.create(this.deps.url());
     this.socket = socket;
     socket.onopen = () => {
-      if (socket !== this.socket) return;
-      this.attempts = 0;
-      this.slow = false;
-      this.openedAt = Date.now();
-      this.setStatus("open");
-      this.listeners.forEach((listener) => listener.open?.());
+      if (socket === this.socket) socket.send(JSON.stringify({ type: "auth", ticket }));
     };
     socket.onmessage = (event) => {
       if (socket === this.socket) this.receive(event.data);
@@ -182,7 +179,13 @@ export class ChatSocket {
     } catch {
       return;
     }
-    if (frame.type === "message") {
+    if (frame.type === "ready") {
+      this.attempts = 0;
+      this.slow = false;
+      this.openedAt = Date.now();
+      this.setStatus("open");
+      this.listeners.forEach((listener) => listener.open?.());
+    } else if (frame.type === "message") {
       const { text, ...rest } = frame;
       const message = fromRest({ ...rest, message: text });
       this.listeners.forEach((listener) => listener.message?.(message));
@@ -211,7 +214,7 @@ export class ChatSocket {
       this.setStatus("reconnecting");
       const generation = this.generation;
       try {
-        // False means the session is over; the REST check in connect() then reports it.
+        // False means the session is over; the ticket request in connect() then reports it.
         await this.deps.refresh();
       } catch {
         if (generation === this.generation) this.retry();
@@ -239,6 +242,6 @@ export class ChatSocket {
 export const chatSocket = new ChatSocket({
   url: () => socketUrl(process.env.NEXT_PUBLIC_API_BASE_URL ?? ""),
   create: (url) => new WebSocket(url),
-  ensureSession: () => auth.me(),
+  ticket: async () => (await chat.wsTicket()).ticket,
   refresh: refreshSession,
 });

@@ -1,7 +1,9 @@
 # TheChosenOne frontend
 
-Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4. It calls the FastAPI backend
-directly with cookies; there is no Next.js proxy.
+Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4. The browser calls
+`/api/v1/*` on this app, which proxies to the FastAPI backend, so the auth cookies are first-party
+(Safari drops cookies from another site). Only the chat socket connects to the backend directly,
+authenticating with a single-use ticket.
 
 ## Requirements
 
@@ -20,9 +22,10 @@ npm run dev          # http://localhost:3000
 | Variable                   | Meaning                                                                 |
 | -------------------------- | ----------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_BASE_URL` | Backend origin without `/api/v1`, e.g. `http://localhost:8000`. Public. |
+| `PROXY_SHARED_SECRET`      | Vercel only, server-side. Same value as on the backend.                 |
 
-It is read at build time, so rebuild after changing it. It is also the only other origin the page's
-Content-Security-Policy allows.
+`NEXT_PUBLIC_API_BASE_URL` is read at build time, so rebuild after changing it. The page's
+Content-Security-Policy allows its WebSocket origin and otherwise only this app.
 
 ## Backend
 
@@ -46,13 +49,12 @@ FRONTEND_BASE_URL=http://localhost:3000
 ```
 
 - `CORS_ALLOWED_ORIGINS` must contain the exact frontend origin. It drives both CORS and the CSRF
-  `Origin` check: without it every POST/PUT/PATCH/DELETE (including login) gets `403`.
+  `Origin` check (the proxy passes the browser's `Origin` on): without it every POST/PUT/PATCH/DELETE (including login) gets `403`.
 - `FRONTEND_BASE_URL` must match the frontend origin, or invitation links point at the wrong host.
 
 Both already default to `http://localhost:3000`, so plain local development needs no change.
 
-- Use `localhost` for both apps. Mixing `localhost` and `127.0.0.1` makes them different sites and the
-  `SameSite=Lax` cookies are not sent.
+- Open the app on the origin named in `CORS_ALLOWED_ORIGINS` (`localhost`, not `127.0.0.1`).
 - The backend defaults to `COOKIE_SECURE=true`. Chrome, Edge and Firefox accept such cookies on
   `http://localhost`; Safari does not, so set `COOKIE_SECURE=false` there (local development only).
 

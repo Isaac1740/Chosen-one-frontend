@@ -1,5 +1,8 @@
 /**
- * The only way the app talks to the backend (D-18, D-19: called directly, no Next.js proxy).
+ * The only way the app talks to the backend (D-18, D-19).
+ *
+ * Requests go to this origin and `next.config.ts` forwards them to the backend, so the auth
+ * cookies are first-party. Safari drops them when the browser calls another site directly.
  *
  * Tokens live in HTTP-only cookies and are never read here (SEC-003). On a 401 the wrapper
  * refreshes once, retries the request once, and then reports the session as lost (UI-021,
@@ -63,9 +66,6 @@ function handleUnauthorized(): void {
 }
 
 async function send(path: string, options: ApiOptions): Promise<Response> {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!base) throw new Error("NEXT_PUBLIC_API_BASE_URL is not set (see .env.example).");
-
   const { body, headers, ...init } = options;
   delete init.skipAuthRefresh;
   delete init.redirectOnUnauthorized;
@@ -75,12 +75,12 @@ async function send(path: string, options: ApiOptions): Promise<Response> {
   if (UNSAFE_METHODS.has(method)) requestHeaders.set(CSRF_HEADER, CSRF_HEADER_VALUE);
 
   try {
-    return await fetch(`${base.replace(/\/+$/, "")}${path}`, {
+    return await fetch(path, {
       ...init,
       method,
       headers: requestHeaders,
       body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: "include",
+      credentials: "same-origin",
     });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
@@ -291,4 +291,6 @@ export const chat = {
     }),
   unreadCount: () => apiFetch<number>("/api/v1/chat/unread-count"),
   markRead: () => apiFetch<number>("/api/v1/chat/read", { method: "POST" }),
+  /** Single-use, short-lived: authenticates one chat socket. */
+  wsTicket: () => apiFetch<Schemas["WsTicketOut"]>("/api/v1/chat/ws-ticket", { method: "POST" }),
 };

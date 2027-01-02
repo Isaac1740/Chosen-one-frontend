@@ -8,17 +8,15 @@ const unauthorized = () =>
 
 const fetchMock = vi.fn<typeof fetch>();
 const onUnauthorized = vi.fn();
-const paths = () => fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname);
+const paths = () => fetchMock.mock.calls.map(([url]) => String(url));
 
 beforeEach(() => {
-  vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://api.test");
   vi.stubGlobal("fetch", fetchMock);
   setUnauthorizedHandler(onUnauthorized);
 });
 
 afterEach(() => {
   vi.resetAllMocks();
-  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   setUnauthorizedHandler(null);
 });
@@ -68,6 +66,15 @@ describe("apiFetch", () => {
     expect(paths().filter((path) => path.endsWith("/refresh"))).toHaveLength(1);
   });
 
+  it("stays on this origin, so the cookies are first-party", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.com");
+    fetchMock.mockImplementation(async () => json(200, {}));
+
+    await auth.me();
+    expect(paths()).toEqual(["/api/v1/auth/me"]);
+    vi.unstubAllEnvs();
+  });
+
   it("does not refresh when login is rejected", async () => {
     fetchMock.mockResolvedValueOnce(
       json(401, { code: "invalid_credentials", message: "Invalid email or password." }),
@@ -87,8 +94,8 @@ describe("apiFetch", () => {
     await apiFetch("/a", { method: "delete" });
 
     const [get, del] = fetchMock.mock.calls.map(([, init]) => init!);
-    expect(get.credentials).toBe("include");
-    expect(del.credentials).toBe("include");
+    expect(get.credentials).toBe("same-origin");
+    expect(del.credentials).toBe("same-origin");
     expect(new Headers(get.headers).has("X-CSRF-Intent")).toBe(false);
     expect(new Headers(del.headers).get("X-CSRF-Intent")).toBe("1");
   });

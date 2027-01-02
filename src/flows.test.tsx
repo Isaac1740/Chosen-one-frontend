@@ -37,7 +37,7 @@ beforeEach(() => {
   routes = {};
   vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://api.test");
   vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
-    const url = new URL(input);
+    const url = new URL(input, "http://app.test");
     const method = init.method ?? "GET";
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path: url.pathname + url.search, body });

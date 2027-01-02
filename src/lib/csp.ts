@@ -1,4 +1,4 @@
-/** The page policy (SEC-073). Scripts need the per-request nonce; the only other origin is the API. */
+/** The page policy (SEC-073). Scripts need the per-request nonce; the only other origin is the chat socket's. */
 export function contentSecurityPolicy({
   nonce,
   apiBase,
@@ -11,8 +11,8 @@ export function contentSecurityPolicy({
   const connect = ["'self'"];
   if (apiBase) {
     const api = new URL(apiBase).origin;
-    // REST, and the chat socket on the same host (http -> ws, https -> wss).
-    connect.push(api, api.replace(/^http/, "ws"));
+    // REST is same-origin (proxied). Only the chat socket goes to the backend (http -> ws).
+    connect.push(api.replace(/^http/, "ws"));
   }
   return [
     "default-src 'self'",

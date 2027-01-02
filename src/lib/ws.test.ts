@@ -13,7 +13,8 @@ class FakeSocket {
 
 let sockets: FakeSocket[];
 const refresh = vi.fn(async () => true);
-const ensureSession = vi.fn(async () => undefined);
+let issued = 0;
+const ticket = vi.fn(async () => `ticket-${++issued}`);
 const make = () =>
   new ChatSocket({
     url: () => "ws://api.test/api/v1/chat/ws",
@@ -21,14 +22,20 @@ const make = () =>
       sockets.push(new FakeSocket());
       return sockets.at(-1) as unknown as WebSocket;
     },
-    ensureSession,
+    ticket,
     refresh,
   });
 const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 const last = () => sockets.at(-1)!;
+/** The connection opens and the server accepts the ticket. */
+const accept = () => {
+  last().onopen!();
+  last().onmessage!({ data: JSON.stringify({ type: "ready" }) });
+};
 
 beforeEach(() => {
   sockets = [];
+  issued = 0;
   vi.useFakeTimers();
 });
 afterEach(() => {
@@ -40,6 +47,47 @@ describe("chat socket", () => {
   it("derives the socket URL from the API base", () => {
     expect(socketUrl("http://localhost:8000/")).toBe("ws://localhost:8000/api/v1/chat/ws");
     expect(socketUrl("https://api.example.com")).toBe("wss://api.example.com/api/v1/chat/ws");
+  });
+
+  it("sends the ticket first and is open only once the server accepts it", async () => {
+    const socket = make();
+    const open = vi.fn();
+    socket.subscribe({ open });
+    socket.start();
+    await tick();
+    expect(last().sent).toEqual([]);
+    last().onopen!();
+    expect(last().sent.map((data) => JSON.parse(data))).toEqual([
+      { type: "auth", ticket: "ticket-1" },
+    ]);
+    expect(socket.status).toBe("connecting");
+    expect(socket.send("too early")).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+
+    accept();
+    expect(socket.status).toBe("open");
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("uses a new ticket for every connection", async () => {
+    const socket = make();
+    socket.start();
+    await tick();
+    last().onopen!();
+    last().drop(1008);
+    await tick(1000);
+    last().onopen!();
+    expect(JSON.parse(last().sent[0]!)).toMatchObject({ ticket: "ticket-2" });
+  });
+
+  it("opens no socket without a ticket, and tries again later", async () => {
+    ticket.mockRejectedValueOnce(new Error("offline"));
+    const socket = make();
+    socket.start();
+    await tick();
+    expect(sockets).toHaveLength(0);
+    await tick(1000);
+    expect(sockets).toHaveLength(1);
   });
 
   it("gives socket frames and REST items the same shape", async () => {
@@ -82,7 +130,7 @@ describe("chat socket", () => {
       await tick(1);
       expect(sockets).toHaveLength(before + 1);
     }
-    last().onopen!();
+    accept();
     last().drop(1006);
     const before = sockets.length;
     await tick(1000);
